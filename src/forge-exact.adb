@@ -29,10 +29,6 @@ package body Forge.Exact with SPARK_Mode => Off is
    function To_Vec3 (P : Point) return Vec3 is
      (To_Scalar (Big (P.X)), To_Scalar (Big (P.Y)), To_Scalar (Big (P.Z)));
 
-   --  Each product is below 2**96, so each component below 2**97.
-   function Cross (A, B : Vector) return Vector is
-     (A.Y * B.Z - A.Z * B.Y, A.Z * B.X - A.X * B.Z, A.X * B.Y - A.Y * B.X);
-
    ---------------------------------------------------------------------
    --  Wide: long multiplication in base 2**64
    ---------------------------------------------------------------------

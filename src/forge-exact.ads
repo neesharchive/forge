@@ -26,9 +26,11 @@ package Forge.Exact with SPARK_Mode is
    --  Differences of points, and plane normals (cross products).
 
    function Within (V : Vector; Limit : Big) return Boolean is
-     (abs V.X <= Limit and then abs V.Y <= Limit and then abs V.Z <= Limit);
+     (Limit >= 0 and then V.X in -Limit .. Limit and then V.Y in -Limit .. Limit
+      and then V.Z in -Limit .. Limit);
    function Max_Abs (V : Vector) return Big is
-     (Big'Max (abs V.X, Big'Max (abs V.Y, abs V.Z)));
+     (Big'Max (abs V.X, Big'Max (abs V.Y, abs V.Z)))
+     with Pre => Within (V, Big'Last);
    function L1 (V : Vector) return Big is (abs V.X + abs V.Y + abs V.Z)
      with Pre => Within (V, 2 ** 120);
    function Is_Zero (V : Vector) return Boolean is (V.X = 0 and then V.Y = 0 and then V.Z = 0);
@@ -39,7 +41,7 @@ package Forge.Exact with SPARK_Mode is
 
    function Steps (S : Scalar) return Big;
    function To_Scalar (S : Big) return Scalar
-     with Pre => abs S <= 2 ** 80;
+     with Pre => S in -(2 ** 80) .. 2 ** 80;
    function Fits (V : Vec3) return Boolean;
    --  Every coordinate within Max_Units steps.
    function To_Point (V : Vec3) return Point
@@ -54,8 +56,10 @@ package Forge.Exact with SPARK_Mode is
      (Big (A.X) - Big (B.X), Big (A.Y) - Big (B.Y), Big (A.Z) - Big (B.Z));
    function As_Vector (P : Point) return Vector is (Big (P.X), Big (P.Y), Big (P.Z));
 
-   function Cross (A, B : Vector) return Vector
-     with Pre => Within (A, 2 ** 48) and then Within (B, 2 ** 48);
+   function Cross (A, B : Vector) return Vector is
+     (A.Y * B.Z - A.Z * B.Y, A.Z * B.X - A.X * B.Z, A.X * B.Y - A.Y * B.X)
+     with Pre => Within (A, 2 ** 48) and then Within (B, 2 ** 48),
+          Post => Within (Cross'Result, 2 ** 97);
 
    function Inner (A, B : Vector) return Big is (A.X * B.X + A.Y * B.Y + A.Z * B.Z)
      with Pre => Within (A, 2 ** 48) and then Within (B, 2 ** 48);
@@ -77,7 +81,7 @@ package Forge.Exact with SPARK_Mode is
    function "-" (A, B : Wide) return Wide;
    function "-" (A : Wide) return Wide;
    function To_Wide (I : Big) return Wide
-     with Pre => abs I < 2 ** 126;
+     with Pre => I in -(2 ** 126) + 1 .. 2 ** 126 - 1;
    function Sign (W : Wide) return Integer
      with Post => Sign'Result in -1 .. 1;
    function High (W : Wide) return Big;

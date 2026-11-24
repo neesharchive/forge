@@ -10,6 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
+      - name: Select verified compiler
+        run: alr -n toolchain --select gnat_native=16.1.0
       - name: Build library
         run: alr -n build
       - name: Tests
@@ -25,7 +27,16 @@ jobs:
             | ./bin/forge_cli
           ./bin/forge_cli -c "load /tmp/rt.forge" -c "info hole"
           test -s /tmp/base.stl
-      - name: SPARK flow analysis
+      - name: SPARK flow, proof, and coverage
         run: |
-          alr -n with gnatprove
-          alr -n exec -- gnatprove -P forge.gpr --mode=flow --checks-as-errors=on
+          alr -n with gnatprove=16.1.0
+          alr -n exec -- python3 scripts/check_spark.py
+      - name: Upload SPARK reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spark-reports
+          path: |
+            obj/spark-flow/gnatprove/gnatprove.out
+            obj/spark-proof/gnatprove/gnatprove.out
+          if-no-files-found: ignore

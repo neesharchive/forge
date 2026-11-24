@@ -1,46 +1,57 @@
 with Forge.Numerics;
 
-package body Forge.Primitives with SPARK_Mode => Off is
+package body Forge.Primitives with SPARK_Mode is
    --  Geometry is quantized to the fixed-point grid.
 
    procedure Box (M : in out Tri_Mesh; W, H, D : Scalar; Ok : out Boolean) is
-      X : constant Scalar := W / 2.0;
-      Y : constant Scalar := H / 2.0;
-      Z : constant Scalar := D / 2.0;
-      Ix : array (1 .. 8) of Vertex_Index;
+      X : constant Scalar := W / 2;
+      Y : constant Scalar := H / 2;
+      Z : constant Scalar := D / 2;
       --  Corners: bit 0 = +X, bit 1 = +Y, bit 2 = +Z, numbered 1 .. 8.
-      Corners : constant array (1 .. 8) of Vec3 :=
+      Corners : constant Vertex_Array (1 .. 8) :=
         [(-X, -Y, -Z), (X, -Y, -Z), (-X, Y, -Z), (X, Y, -Z),
          (-X, -Y,  Z), (X, -Y,  Z), (-X, Y,  Z), (X, Y,  Z)];
       --  Twelve triangles, each CCW seen from outside.
-      Faces : constant array (1 .. 12, 1 .. 3) of Positive :=
-        [[1, 3, 2], [2, 3, 4],   --  -Z
-         [5, 6, 7], [6, 8, 7],   --  +Z
-         [1, 2, 5], [2, 6, 5],   --  -Y
-         [3, 7, 4], [4, 7, 8],   --  +Y
-         [1, 5, 3], [3, 5, 7],   --  -X
-         [2, 4, 6], [4, 8, 6]];  --  +X
+      Faces : constant Triangle_Array (1 .. 12) :=
+        [(1, 3, 2), (2, 3, 4),   --  -Z
+         (5, 6, 7), (6, 8, 7),   --  +Z
+         (1, 2, 5), (2, 6, 5),   --  -Y
+         (3, 7, 4), (4, 7, 8),   --  +Y
+         (1, 5, 3), (3, 5, 7),   --  -X
+         (2, 4, 6), (4, 8, 6)];  --  +X
    begin
       Clear (M);
-      for I in 1 .. 8 loop
-         Add_Vertex (M, Corners (I), Ix (I), Ok);
-         if not Ok then
-            Clear (M);
-            return;
-         end if;
+      Ok := False;
+      if M.Cap_V < 8 or else M.Cap_T < 12 then
+         return;
+      end if;
+      --  Split the finite face-table lemma into small, unrolled proof goals.
+      for K in Edge_Number loop
+         pragma Assert (Paired_Edge (Faces, 1, K));
+         pragma Assert (Paired_Edge (Faces, 2, K));
+         pragma Assert (Paired_Edge (Faces, 3, K));
+         pragma Assert (Paired_Edge (Faces, 4, K));
+         pragma Assert (Paired_Edge (Faces, 5, K));
+         pragma Assert (Paired_Edge (Faces, 6, K));
+         pragma Assert (Paired_Edge (Faces, 7, K));
+         pragma Assert (Paired_Edge (Faces, 8, K));
+         pragma Assert (Paired_Edge (Faces, 9, K));
+         pragma Assert (Paired_Edge (Faces, 10, K));
+         pragma Assert (Paired_Edge (Faces, 11, K));
+         pragma Assert (Paired_Edge (Faces, 12, K));
       end loop;
-      for F in 1 .. 12 loop
-         Add_Triangle (M, Ix (Faces (F, 1)), Ix (Faces (F, 2)), Ix (Faces (F, 3)), Ok);
-         if not Ok then
-            Clear (M);
-            return;
-         end if;
-      end loop;
+      pragma Assert (Topology_Of (Faces));
+      M.V (1 .. 8) := Corners;
+      M.T (1 .. 12) := Faces;
+      M.NV := 8;
+      M.NT := 12;
+      pragma Assert (Is_Solid (M));
       Ok := X > 0.0 and then Y > 0.0 and then Z > 0.0;
       for I in 1 .. M.NT loop
          if Normal (M, I) = Origin then
             Ok := False;
          end if;
+         pragma Loop_Invariant (Is_Solid (M));
       end loop;
       if not Ok then
          Clear (M);
@@ -49,6 +60,7 @@ package body Forge.Primitives with SPARK_Mode => Off is
 
    procedure Cylinder
      (M : in out Tri_Mesh; R, H : Scalar; Segments : Positive; Ok : out Boolean)
+     with SPARK_Mode => Off
    is
       Half : constant Scalar := H / 2.0;
       Bot, Top : array (1 .. Max_Segments) of Vertex_Index;
@@ -111,7 +123,9 @@ package body Forge.Primitives with SPARK_Mode => Off is
       end if;
    end Cylinder;
 
-   procedure Sphere (M : in out Tri_Mesh; R : Scalar; Ok : out Boolean) is
+   procedure Sphere (M : in out Tri_Mesh; R : Scalar; Ok : out Boolean)
+     with SPARK_Mode => Off
+   is
       Segments : constant := 16;
       Rings : constant := 7;
       Vertices : array (1 .. Rings, 1 .. Segments) of Vertex_Index;

@@ -40,6 +40,7 @@ procedure Tests is
    procedure Test_Exact;
    procedure Test_CSG;
    procedure Test_Tree;
+   procedure Test_Proof_Contracts;
 
    procedure Check (Name : String; Cond : Boolean) is
    begin
@@ -51,6 +52,89 @@ procedure Tests is
 
    function Near (A, B : Scalar; Tol : Scalar := 1.0e-9) return Boolean is
      (abs (A - B) <= Tol * Scalar'Max (1.0, abs B));
+
+   procedure Test_Proof_Contracts is
+      M : Tri_Mesh (8, 24);
+      Copied : Tri_Mesh (12, 32);
+      Short_V : Tri_Mesh (7, 24);
+      Short_T : Tri_Mesh (8, 11);
+      Full : Tri_Mesh (1, 0);
+      Ok : Boolean;
+      Index : Vertex_Index;
+      use type Exact.Big;
+      Limit : constant Exact.Big := 2 ** 48;
+      N : constant Exact.Vector := Exact.Cross ((Limit, Limit, 0), (-Limit, Limit, 0));
+   begin
+      Primitives.Box (M, 2.0, 4.0, 6.0, Ok);
+      Copy (M, Copied, Ok);
+      Check ("contracts: copy retains every active vertex and triangle", Ok
+             and then Copied.NV = M.NV and then Copied.NT = M.NT
+             and then Copied.V (1 .. M.NV) = M.V (1 .. M.NV)
+             and then Copied.T (1 .. M.NT) = M.T (1 .. M.NT));
+      Copy (M, Short_V, Ok);
+      Check ("contracts: vertex capacity failure leaves an empty copy",
+             not Ok and then Short_V.NV = 0 and then Short_V.NT = 0);
+      Copy (M, Short_T, Ok);
+      Check ("contracts: triangle capacity failure leaves an empty copy",
+             not Ok and then Short_T.NV = 0 and then Short_T.NT = 0);
+      Primitives.Box (Short_V, 2.0, 2.0, 2.0, Ok);
+      Check ("contracts: box rejects insufficient vertex capacity",
+             not Ok and then Short_V.NV = 0 and then Short_V.NT = 0);
+      Primitives.Box (Short_T, 2.0, 2.0, 2.0, Ok);
+      Check ("contracts: box rejects insufficient triangle capacity",
+             not Ok and then Short_T.NV = 0 and then Short_T.NT = 0);
+
+      Transform.Translate (M, (1.0, -2.0, 3.0));
+      Transform.Scale (M, 2.0);
+      Transform.Rotate (M, Z, 90.0);
+      Transform.Scale_About (M, (1.0, 1.0, 1.0), 3.0, 2.0);
+      Check ("contracts: transforms retain the complete index array",
+             M.T (1 .. M.NT) = Copied.T (1 .. Copied.NT) and then Is_Solid (M));
+      Copy (M, Copied, Ok);
+      begin
+         Transform.Translate (M, (Scalar (2 ** 39), 0.0, 0.0));
+         Check ("contracts: unsupported translation rejected", False);
+      exception
+         when Constraint_Error =>
+            Check ("contracts: arithmetic range failure preserves mesh contents",
+                   M.V (1 .. M.NV) = Copied.V (1 .. Copied.NV)
+                   and then M.T (1 .. M.NT) = Copied.T (1 .. Copied.NT));
+      end;
+      begin
+         Transform.Scale (M, Scalar'Small);
+         Check ("contracts: collapsing scale rejected", False);
+      exception
+         when Constraint_Error =>
+            Check ("contracts: rejected scale preserves vertices and topology",
+                   M.V (1 .. M.NV) = Copied.V (1 .. Copied.NV)
+                   and then M.T (1 .. M.NT) = Copied.T (1 .. Copied.NT));
+      end;
+      for I in 1 .. M.NT loop
+         M.T (I) := (M.T (I).B, M.T (I).A, M.T (I).C);
+      end loop;
+      Check ("contracts: closed topology alone does not assert outward winding",
+             Is_Solid (M) and then Volume (M) < 0.0);
+      for I in 1 .. M.NT loop
+         M.T (M.NT + I) := M.T (I);
+      end loop;
+      M.NT := 2 * M.NT;
+      Check ("contracts: duplicate closed sheets fail unique edge pairing", not Is_Watertight (M));
+
+      Add_Vertex (Full, (1.0, 2.0, 3.0), Index, Ok);
+      Add_Vertex (Full, Origin, Index, Ok);
+      Check ("contracts: full append retains existing data and returns no index",
+             not Ok and then Index = 0 and then Full.NV = 1
+             and then Full.V (1) = (1.0, 2.0, 3.0));
+      Primitives.Box (M, 2 * Measure_Limit, 2 * Measure_Limit, 2 * Measure_Limit, Ok);
+      Check ("contracts: measures support their stated coordinate boundary",
+             Ok and then Measures_Bounded (M) and then Volume (M) = Scalar (2 ** 54));
+      Check ("contracts: exact cross product reaches its inclusive bound",
+             N.X = 0 and then N.Y = 0 and then N.Z = 2 ** 97);
+      Check ("contracts: minimum integer is rejected without abs overflow",
+             not Exact.Within ((Exact.Big'First, 0, 0), Exact.Big'Last));
+      Check ("contracts: negative exact bound is rejected safely",
+             not Exact.Within ((0, 0, 0), -1));
+   end Test_Proof_Contracts;
 
    ---------------------------------------------------------------------
 
@@ -816,6 +900,7 @@ procedure Tests is
    end Test_Tree;
 
 begin
+   Test_Proof_Contracts;
    Test_Tree;
    Test_Fixed;
    Test_Mesh;

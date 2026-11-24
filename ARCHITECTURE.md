@@ -93,8 +93,10 @@ move vertices and leave topology alone, so they preserve `Is_Solid` by
 construction (except a negative scale, which the spec forbids). CSG
 combines two solids into a third (below). STL is a byte writer.
 
-Every operation has the same shape: meshes in, mesh out, `Ok` out, and
-in CSG a reason. No exceptions cross a kernel boundary.
+Builders and CSG report status explicitly. Transforms can raise
+`Constraint_Error` for range violations or collapsed faces; the session catches
+these failures before recording an edit. See `SPARK.md` for the distinction
+between proved topology preservation and tested geometric behavior.
 
 ## Session
 
@@ -206,9 +208,12 @@ step off the plane that made it, a little more after several cuts;
 points within 1024 steps (a quarter of a nanometre) on every axis are
 welded. Every test is an integer comparison.
 
-The exact arithmetic is proven overflow-free for coordinates within
-2**47 steps (about 32.7 m, three times `Coordinate_Limit`); `Apply`
-refuses anything beyond that (`Out_Of_Range`) rather than risk it.
+The exact arithmetic is designed for coordinates within 2**47 steps
+(about 32.7 m, three times `Coordinate_Limit`); `Apply` refuses anything
+beyond that (`Out_Of_Range`). Integer cross products and the specification's
+bounded integer expressions are proved overflow-free. The wide arithmetic,
+side tests, and crossings still have unproved bodies; their bounds are
+supported by analysis and tests, as detailed in `SPARK.md`.
 
 ### What it refuses, and why that is right
 

@@ -46,15 +46,18 @@ That transcript is the whole architecture:
   It renders `Mesh_Of (S, name)` (a read-only view) and sends lines.
   Everything the GUI can do, a script can do, by construction.
 - **The kernel never allocates and never does I/O.** `Forge.Mesh` and
-  below are SPARK-clean computations on meshes they are handed.
+  the selected numeric operations have checked SPARK proofs on meshes they are handed.
   `Forge.Session` owns memory; `cli/` and `ui/` own files and screens.
 
-"Proven geometry" in year one means proven **topology**: a solid is a
-closed, consistently oriented triangle mesh, `Is_Solid` says so, and
-every kernel operation promises solid in, solid out. Coordinates are
+"Proven geometry" in year one targets proven **topology**. The reference
+edge-pairing predicate, box topology, and transform topology preservation
+are checked by GNATprove. `Mesh.Is_Solid` establishes paired edges, not
+outward winding or geometric validity. Coordinates are
 fixed point on a 2**-32 mm grid, and the booleans decide which side of
 a plane a point is on with exact integer arithmetic (`Forge.Exact`):
 the geometry is not proven yet, but it is now the kind that can be.
+See [SPARK.md](SPARK.md) for requirements, proof scope, numeric preconditions,
+remaining work, and commands. CI runs flow analysis and actual proof.
 
 ## What is in the seed
 
@@ -72,7 +75,7 @@ src/forge-session.ads     named solids, history, undo, save/load, Execute   done
 cli/                      REPL, file runner, -c one-liners; exit = failures  done
 ui/README.md              the contract for the GUI (adi2 + OpenGLAda)        contract only
 examples/bracket.forge    an L bracket: wall fused on, hole drilled through
-tests/                    193 checks: topology, fixed point, exact tests, validity, CSG, session, tree
+tests/                    topology, fixed point, exact tests, validity, CSG, session, tree
 ```
 
 Everything runs, booleans included. What is left of the capstone is

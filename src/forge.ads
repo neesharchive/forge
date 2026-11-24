@@ -15,7 +15,7 @@ package Forge with SPARK_Mode, Pure is
    Coordinate_Limit : constant Scalar := 10_000.0;
 
    --  Fixed-point vector operations, re-exported so `use Forge` is enough.
-   package Geometry is new Forge_Vectors (Scalar);
+   package Geometry is new Forge_Vectors (Scalar, Scalar (2 ** 38));
 
    subtype Vec3 is Geometry.Vector3;
    Origin : Vec3 renames Geometry.Zero3;

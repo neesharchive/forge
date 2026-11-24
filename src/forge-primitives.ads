@@ -7,8 +7,12 @@ with Forge.Mesh; use Forge.Mesh;
 package Forge.Primitives with SPARK_Mode is
 
    procedure Box (M : in out Tri_Mesh; W, H, D : Scalar; Ok : out Boolean)
-     with Pre  => W > 0.0 and then H > 0.0 and then D > 0.0,
-          Post => Well_Formed (M) and then (if Ok then M.NV = 8 and then M.NT = 12);
+     with Pre  => W in Scalar'Small .. 2 * Measure_Limit
+                  and then H in Scalar'Small .. 2 * Measure_Limit
+                  and then D in Scalar'Small .. 2 * Measure_Limit,
+          Post => Well_Formed (M) and then Measures_Bounded (M)
+                  and then (if Ok then M.NV = 8 and then M.NT = 12 and then Is_Solid (M)
+                            else M.NV = 0 and then M.NT = 0);
    --  Axis-aligned, extents W along X, H along Y, D along Z.
 
    Max_Segments : constant := 256;

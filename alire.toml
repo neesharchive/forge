@@ -14,4 +14,4 @@ project-files = ["forge.gpr"]
 bedrock = "*"
 
 [[pins]]
-bedrock = { url = "https://github.com/GNAT-Academic-Program/bedrock.git" }
+bedrock = { url = "https://github.com/GNAT-Academic-Program/bedrock.git", commit = "342d5bdd0b61f65e31a18f9b0b39cf6c2d353647" }

@@ -42,12 +42,14 @@ package body Forge.Mesh with SPARK_Mode is
          return;
       end if;
       for I in 1 .. From.NV loop
-         pragma Loop_Invariant (To.NV = 0 and then To.NT = 0);
          To.V (I) := From.V (I);
+         pragma Loop_Invariant (To.NV = 0 and then To.NT = 0);
+         pragma Loop_Invariant (for all J in 1 .. I => To.V (J) = From.V (J));
       end loop;
       for I in 1 .. From.NT loop
-         pragma Loop_Invariant (To.NV = 0 and then To.NT = 0);
          To.T (I) := From.T (I);
+         pragma Loop_Invariant (To.NV = 0 and then To.NT = 0);
+         pragma Loop_Invariant (for all J in 1 .. I => To.T (J) = From.T (J));
       end loop;
       To.NV := From.NV;
       To.NT := From.NT;
@@ -56,45 +58,9 @@ package body Forge.Mesh with SPARK_Mode is
 
    ---------------------------------------------------------------------
 
-   --  Directed edges of triangle I, in order: (A,B), (B,C), (C,A).
-   procedure Edge (M : Tri_Mesh; I : Triangle_Index; K : Positive; From, To : out Vertex_Index)
-     with Pre => Well_Formed (M) and then I in 1 .. M.NT and then K in 1 .. 3;
-
-   procedure Edge (M : Tri_Mesh; I : Triangle_Index; K : Positive; From, To : out Vertex_Index)
-   is
-   begin
-      case K is
-         when 1      => From := M.T (I).A; To := M.T (I).B;
-         when 2      => From := M.T (I).B; To := M.T (I).C;
-         when others => From := M.T (I).C; To := M.T (I).A;
-      end case;
-   end Edge;
-
    function Is_Watertight (M : Tri_Mesh) return Boolean is
-      F, T, F2, T2 : Vertex_Index;
-      Twins, Dups  : Natural;
    begin
-      for I in 1 .. M.NT loop
-         for K in 1 .. 3 loop
-            Edge (M, I, K, F, T);
-            Twins := 0;
-            Dups  := 0;
-            for J in 1 .. M.NT loop
-               for L in 1 .. 3 loop
-                  Edge (M, J, L, F2, T2);
-                  if F2 = T and then T2 = F then
-                     Twins := Twins + 1;
-                  elsif F2 = F and then T2 = T and then (I /= J or else K /= L) then
-                     Dups := Dups + 1;
-                  end if;
-               end loop;
-            end loop;
-            if Twins /= 1 or else Dups /= 0 then
-               return False;
-            end if;
-         end loop;
-      end loop;
-      return True;
+      return Topology_Of (M.T (1 .. M.NT));
    end Is_Watertight;
 
    ---------------------------------------------------------------------
@@ -107,11 +73,28 @@ package body Forge.Mesh with SPARK_Mode is
       return Cross (B - A, C - A);
    end Normal;
 
+   Term_Limit : constant Scalar := Scalar (2 ** 54);
+
+   function Volume_Term (A, B, C : Vec3) return Scalar
+     with Pre => Measure_Point (A) and then Measure_Point (B) and then Measure_Point (C),
+          Post => Volume_Term'Result in -Term_Limit .. Term_Limit;
+
+   function Volume_Term (A, B, C : Vec3) return Scalar is
+      N : constant Vec3 := Cross (B, C);
+      Cross_Limit : constant Scalar := Scalar (2 ** 35);
+   begin
+      pragma Assert (N.X in -Cross_Limit .. Cross_Limit);
+      pragma Assert (N.Y in -Cross_Limit .. Cross_Limit);
+      pragma Assert (N.Z in -Cross_Limit .. Cross_Limit);
+      return Dot (A, N);
+   end Volume_Term;
+
    function Volume (M : Tri_Mesh) return Scalar is
       Sum : Scalar := 0.0;
    begin
       for I in 1 .. M.NT loop
-         Sum := Sum + Dot (M.V (M.T (I).A), Cross (M.V (M.T (I).B), M.V (M.T (I).C)));
+         pragma Loop_Invariant (abs Sum <= Scalar (I - 1) * Term_Limit);
+         Sum := Sum + Volume_Term (M.V (M.T (I).A), M.V (M.T (I).B), M.V (M.T (I).C));
       end loop;
       return Sum / 6;
    end Volume;

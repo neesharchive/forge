@@ -12,12 +12,12 @@ jobs:
       - uses: alire-project/setup-alire@v4
       - name: Build library
         run: alr -n build
-      - name: Tests
+      - name: Ada report case assertions
         run: |
           cd tests
           alr -n build
           ./bin/tests
-      - name: CLI runs the example and round-trips the document
+      - name: TC-014 and TC-016 CLI replay and export smoke checks
         run: |
           cd cli
           alr -n build
@@ -25,7 +25,7 @@ jobs:
             | ./bin/forge_cli
           ./bin/forge_cli -c "load /tmp/rt.forge" -c "info hole"
           test -s /tmp/base.stl
-      - name: SPARK flow analysis
+      - name: TC-025 SPARK flow analysis
         run: |
           alr -n with gnatprove
           alr -n exec -- gnatprove -P forge.gpr --mode=flow --checks-as-errors=on

@@ -12,12 +12,12 @@ jobs:
       - uses: alire-project/setup-alire@v4
       - name: Build library
         run: alr -n build
-      - name: Tests
+      - name: Ada report case assertions
         run: |
           cd tests
           alr -n build
           ./bin/tests
-      - name: CLI runs the example and round-trips the document
+      - name: TC-012 and TC-014 CLI replay and export smoke checks
         run: |
           cd cli
           alr -n build

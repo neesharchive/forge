@@ -14,9 +14,9 @@ output=$(printf '%s\n' \
 
 check() {
   if grep -Fq -- "$1" <<< "$output"; then
-    echo "PASS  TC-018 $2"
+    echo "PASS  Regression: $2"
   else
-    echo "FAIL  TC-018 $2"
+    echo "FAIL  Regression: $2"
     exit 1
   fi
 }
@@ -47,9 +47,9 @@ if grep -Fq "ok wrote 684 bytes" <<< "$export_output" &&
    [ "$(wc -c < "$stl_file" | tr -d '[:space:]')" = "684" ] &&
    [ "$(od -An -tu4 -j80 -N4 "$stl_file" | tr -d '[:space:]')" = "12" ] &&
    grep -Fq "History: 1" <<< "$export_output"; then
-  echo "PASS  TC-016 STL export creates a 684-byte file without changing history"
+  echo "PASS  TC-014 STL export creates a 684-byte file without changing history"
 else
-  echo "FAIL  TC-016 STL export"
+  echo "FAIL  TC-014 STL export"
   exit 1
 fi
 
@@ -82,9 +82,9 @@ assert min(v[0] for v in vertices) == 3.0
 assert max(v[0] for v in vertices) == 7.0
 PY
 then
-  echo "PASS  TC-016 STL export preserves translated geometry"
+  echo "PASS  TC-014 STL export preserves translated geometry"
 else
-  echo "FAIL  TC-016 STL export after translation"
+  echo "FAIL  TC-014 STL export after translation"
   rm -f "$moved_file"
   exit 1
 fi
@@ -102,10 +102,10 @@ import sys
 from pathlib import Path
 
 data = Path(sys.argv[1]).read_bytes()
-assert len(data) == 84 + 50 * 24, "TC-016 workspace file length"
-assert struct.unpack_from("<I", data, 80)[0] == 24, "TC-016 workspace facet count"
+assert len(data) == 84 + 50 * 24, "TC-014 workspace file length"
+assert struct.unpack_from("<I", data, 80)[0] == 24, "TC-014 workspace facet count"
 xs = [struct.unpack_from("<f", data, 84 + i * 50 + 12 + j * 12)[0]
       for i in range(24) for j in range(3)]
-assert min(xs) == -1.0 and max(xs) == 6.0, "TC-016 workspace bounds"
-print("PASS  TC-016 workspace export contains both transformed meshes")
+assert min(xs) == -1.0 and max(xs) == 6.0, "TC-014 workspace bounds"
+print("PASS  TC-014 workspace export contains both transformed meshes")
 PY

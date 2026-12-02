@@ -971,16 +971,40 @@ procedure Forge_GUI is
    procedure Execute_Command (Executed_Command : String; Clear_Input : Boolean) is
    begin
       declare
+         use Forge.Commands;
+
          Succeeded : Boolean;
          Selection_Target : Forge.Name;
+         Parsed_Command : Command;
+         Parsed : Boolean;
+         Error : Path_String;
+
          Result : constant String :=
            Forge.UI.Run_Command (Executed_Command, Succeeded, Selection_Target);
 
       begin
          Show_Command_Result (Result, Succeeded);
 
-         --  Record nonempty commands in the GUI history.
-         if Executed_Command'Length > 0 then
+         Parse (Executed_Command, Parsed_Command, Parsed, Error);
+
+         --  Display the model history after a successful load.
+         if Succeeded and then Parsed and then Parsed_Command.K = Forge.Commands.Load then
+            GUI_History := Ada.Strings.Unbounded.Null_Unbounded_String;
+            GUI_History_Count := Forge.UI.History_Count;
+
+            for I in 1 .. GUI_History_Count loop
+               if I > 1 then
+                  Ada.Strings.Unbounded.Append
+                    (GUI_History, Ada.Characters.Latin_1.LF);
+               end if;
+
+               Ada.Strings.Unbounded.Append
+                 (GUI_History,
+                  Natural'Image (I) & ". " & Forge.UI.History_Line (I));
+            end loop;
+
+         --  Record other nonempty commands in the GUI history.
+         elsif Executed_Command'Length > 0 then
             if GUI_History_Count > 0 then
                Ada.Strings.Unbounded.Append
                  (GUI_History, Ada.Characters.Latin_1.LF);
@@ -1038,10 +1062,8 @@ procedure Forge_GUI is
             Refresh_Object_Tabs (Count, Allow_Fallback => Succeeded);
          end;
 
-         if GUI_History_Count > 0 then
-            Adi.Widget.Label.Set_Text
-              (History_Label, Ada.Strings.Unbounded.To_String (GUI_History));
-         end if;
+         Adi.Widget.Label.Set_Text
+           (History_Label, Ada.Strings.Unbounded.To_String (GUI_History));
       end;
    end Execute_Command;
 
